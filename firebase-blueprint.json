@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer or admin profile with contact details",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "address": { "type": "string", "description": "Delivery address" },
+        "role": { "type": "string", "enum": ["customer", "admin"], "description": "Account role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized store administrator record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Admin Firebase Auth UID" },
+        "email": { "type": "string", "description": "Admin Google email" },
+        "addedBy": { "type": "string", "description": "UID of admin who granted access" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public mobile accessory listing without admin purchase cost",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product title" },
+        "description": { "type": "string", "description": "Product details and specifications" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Earbuds",
+            "Bluetooth Speakers",
+            "Chargers",
+            "Data Cables",
+            "Power Banks",
+            "Mobile Covers",
+            "Tempered Glass",
+            "Neckbands",
+            "Smart Watches",
+            "Other Accessories"
+          ]
+        },
+        "sellingPrice": { "type": "number", "description": "Regular MRP/selling price in INR" },
+        "discountPrice": { "type": "number", "description": "Final discounted price in INR" },
+        "stock": { "type": "integer", "description": "Available units in stock" },
+        "imageUrl": { "type": "string", "description": "Bundled key, HTTPS URL, or compressed image data URI" },
+        "featured": { "type": "boolean", "description": "Whether displayed in featured home section" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "description", "category", "sellingPrice", "discountPrice", "stock", "imageUrl", "featured", "createdAt", "updatedAt"]
+    },
+    "ProductCost": {
+      "title": "ProductCost",
+      "description": "Admin-only purchase cost for profit calculation",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "description": "Matching product document ID" },
+        "purchasePrice": { "type": "number", "description": "Wholesale/purchase price in INR" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["productId", "purchasePrice", "createdAt", "updatedAt"]
+    },
+    "RepairService": {
+      "title": "RepairService",
+      "description": "Mobile repair service and pricing item",
+      "type": "object",
+      "properties": {
+        "serviceName": { "type": "string", "description": "Repair service name" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Display Repair",
+            "Battery Replacement",
+            "Charging Jack Repair",
+            "Speaker Repair",
+            "Microphone Repair",
+            "Software Services",
+            "Other Mobile Repairs"
+          ]
+        },
+        "description": { "type": "string", "description": "Scope and parts quality description" },
+        "price": { "type": "number", "description": "Starting or fixed repair charge in INR" },
+        "estimatedTime": { "type": "string", "description": "Turnaround time estimate" },
+        "warranty": { "type": "string", "description": "Service warranty period" },
+        "imageUrl": { "type": "string", "description": "Bundled key, HTTPS URL, or compressed image data URI" },
+        "available": { "type": "boolean", "description": "Whether service is currently offered" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["serviceName", "category", "description", "price", "estimatedTime", "warranty", "imageUrl", "available", "createdAt", "updatedAt"]
+    },
+    "PromotionalOffer": {
+      "title": "PromotionalOffer",
+      "description": "Store promotional offer banner",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Offer headline" },
+        "subtitle": { "type": "string", "description": "Offer details" },
+        "badgeText": { "type": "string", "description": "Short highlight badge" },
+        "discountPercent": { "type": "integer", "description": "Percentage discount" },
+        "code": { "type": "string", "description": "Optional promo code" },
+        "active": { "type": "boolean", "description": "Whether offer is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "subtitle", "badgeText", "discountPercent", "code", "active", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Customer shopping cart line item",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "description": "Product document ID" },
+        "productName": { "type": "string", "description": "Product name snapshot" },
+        "imageUrl": { "type": "string", "description": "Product image key or URL" },
+        "unitPrice": { "type": "number", "description": "Selling/discount price per unit" },
+        "quantity": { "type": "integer", "description": "Quantity selected" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["productId", "productName", "imageUrl", "unitPrice", "quantity", "createdAt", "updatedAt"]
+    },
+    "ShopOrder": {
+      "title": "ShopOrder",
+      "description": "Customer order with line items and fulfillment state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Customer Auth UID" },
+        "customerName": { "type": "string", "description": "Customer name" },
+        "customerPhone": { "type": "string", "description": "Customer phone" },
+        "customerAddress": { "type": "string", "description": "Delivery or pickup note" },
+        "notes": { "type": "string", "description": "Additional customer notes" },
+        "items": { "type": "array", "description": "Bounded list of ordered items" },
+        "totalAmount": { "type": "number", "description": "Order total in INR" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Packed", "Delivered", "Cancelled"] },
+        "stockDeducted": { "type": "boolean", "description": "Whether inventory stock has been deducted" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "customerName", "customerPhone", "customerAddress", "notes", "items", "totalAmount", "status", "stockDeducted", "createdAt", "updatedAt"]
+    },
+    "CustomerEnquiry": {
+      "title": "CustomerEnquiry",
+      "description": "Customer enquiry for product, repair, or general support",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Customer Auth UID" },
+        "customerName": { "type": "string", "description": "Customer name" },
+        "customerPhone": { "type": "string", "description": "Customer phone" },
+        "enquiryType": { "type": "string", "enum": ["Product", "Repair", "General"] },
+        "subject": { "type": "string", "description": "Enquiry subject" },
+        "message": { "type": "string", "description": "Enquiry body" },
+        "productId": { "type": "string", "description": "Related product or repair ID" },
+        "productName": { "type": "string", "description": "Related product or repair name" },
+        "quantity": { "type": "integer", "description": "Requested quantity" },
+        "status": { "type": "string", "enum": ["New", "Replied", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "customerName", "customerPhone", "enquiryType", "subject", "message", "productId", "productName", "quantity", "status", "createdAt", "updatedAt"]
+    },
+    "ShopExpense": {
+      "title": "ShopExpense",
+      "description": "Admin-only shop operating expense record",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Expense title" },
+        "category": { "type": "string", "description": "Expense category" },
+        "amount": { "type": "number", "description": "Expense amount in INR" },
+        "note": { "type": "string", "description": "Expense notes" },
+        "expenseDateMillis": { "type": "integer", "description": "Epoch milliseconds of expense date" },
+        "createdBy": { "type": "string", "description": "Admin UID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "category", "amount", "note", "expenseDateMillis", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles protected by owner and admin rules"
+    },
+    "/users/{userId}/cart/{productId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Per-user shopping cart items"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized store administrators"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Mobile accessories catalog"
+    },
+    "/product_costs/{productId}": {
+      "schema": { "$ref": "#/entities/ProductCost" },
+      "description": "Admin-only wholesale purchase prices"
+    },
+    "/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairService" },
+      "description": "Mobile repair services and pricing"
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/PromotionalOffer" },
+      "description": "Promotional banners and discount codes"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/ShopOrder" },
+      "description": "Customer orders and fulfillment status"
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/CustomerEnquiry" },
+      "description": "Customer product and repair enquiries"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ShopExpense" },
+      "description": "Admin-only shop operating expenses"
+    }
+  }
+}

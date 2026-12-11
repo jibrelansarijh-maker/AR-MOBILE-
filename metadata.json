@@ -1,0 +1,6 @@
+{
+  "name": "AR MOBILE",
+  "description": "AR MOBILE AND ONLINE CENTER — Mobile accessories, repair services, cart, orders, WhatsApp enquiries, and admin store dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

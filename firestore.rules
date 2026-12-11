@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'ar3095643@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             data.role in ['customer', 'admin'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminDoc(data) {
+      return data.uid is string && isValidId(data.uid) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidProductCategory(cat) {
+      return cat in [
+        'Earbuds',
+        'Bluetooth Speakers',
+        'Chargers',
+        'Data Cables',
+        'Power Banks',
+        'Mobile Covers',
+        'Tempered Glass',
+        'Neckbands',
+        'Smart Watches',
+        'Other Accessories'
+      ];
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.description is string && data.description.size() <= 1000 &&
+             isValidProductCategory(data.category) &&
+             data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 1000000 &&
+             data.discountPrice is number && data.discountPrice >= 0 && data.discountPrice <= data.sellingPrice &&
+             data.stock is int && data.stock >= 0 && data.stock <= 100000 &&
+             data.imageUrl is string && data.imageUrl.size() <= 150000 &&
+             data.featured is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProductCost(data) {
+      return data.productId is string && isValidId(data.productId) &&
+             data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 1000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRepairCategory(cat) {
+      return cat in [
+        'Display Repair',
+        'Battery Replacement',
+        'Charging Jack Repair',
+        'Speaker Repair',
+        'Microphone Repair',
+        'Software Services',
+        'Other Mobile Repairs'
+      ];
+    }
+
+    function isValidRepair(data) {
+      return data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 120 &&
+             isValidRepairCategory(data.category) &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.price is number && data.price >= 0 && data.price <= 500000 &&
+             data.estimatedTime is string && data.estimatedTime.size() >= 1 && data.estimatedTime.size() <= 80 &&
+             data.warranty is string && data.warranty.size() <= 80 &&
+             data.imageUrl is string && data.imageUrl.size() <= 150000 &&
+             data.available is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOffer(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() <= 240 &&
+             data.badgeText is string && data.badgeText.size() >= 1 && data.badgeText.size() <= 40 &&
+             data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 100 &&
+             data.code is string && data.code.size() <= 30 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCartItem(data) {
+      return data.productId is string && isValidId(data.productId) &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             data.imageUrl is string && data.imageUrl.size() <= 150000 &&
+             data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 1000000 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 99 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 20 &&
+             data.customerAddress is string && data.customerAddress.size() >= 3 && data.customerAddress.size() <= 300 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+             data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 10000000 &&
+             data.status in ['Pending', 'Confirmed', 'Packed', 'Delivered', 'Cancelled'] &&
+             data.stockDeducted is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEnquiry(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 20 &&
+             data.enquiryType in ['Product', 'Repair', 'General'] &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.productId is string && data.productId.size() <= 128 &&
+             data.productName is string && data.productName.size() <= 120 &&
+             data.quantity is int && data.quantity >= 0 && data.quantity <= 1000 &&
+             data.status in ['New', 'Replied', 'Closed'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpense(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.expenseDateMillis is int && data.expenseDateMillis >= 0 &&
+             data.createdBy is string && isValidId(data.createdBy) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       (request.auth.uid == userId || isAdmin()) &&
+                       incoming().userId == userId &&
+                       (incoming().role == 'customer' || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'address', 'role', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().role == existing().role &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'address', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /cart/{productId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(productId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(productId) &&
+                         isValidCartItem(incoming()) &&
+                         incoming().productId == productId &&
+                         incoming().keys().hasAll(['productId', 'productName', 'imageUrl', 'unitPrice', 'quantity', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['productId', 'productName', 'imageUrl', 'unitPrice', 'quantity', 'createdAt', 'updatedAt']);
+        allow update: if isSignedIn() && request.auth.uid == userId && isValidId(productId) &&
+                         isValidCartItem(incoming()) &&
+                         incoming().productId == existing().productId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'imageUrl', 'unitPrice', 'quantity', 'updatedAt']);
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(productId);
+      }
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) &&
+                       isValidAdminDoc(incoming()) &&
+                       incoming().uid == adminId &&
+                       incoming().keys().hasAll(['uid', 'email', 'addedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt']);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(productId) &&
+                       isValidProduct(incoming()) &&
+                       incoming().keys().hasAll(['name', 'description', 'category', 'sellingPrice', 'discountPrice', 'stock', 'imageUrl', 'featured', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'category', 'sellingPrice', 'discountPrice', 'stock', 'imageUrl', 'featured', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(productId) &&
+                       isValidProduct(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'category', 'sellingPrice', 'discountPrice', 'stock', 'imageUrl', 'featured', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /product_costs/{productId} {
+      allow get: if isAdmin() && isValidId(productId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(productId) &&
+                       isValidProductCost(incoming()) &&
+                       incoming().productId == productId &&
+                       incoming().keys().hasAll(['productId', 'purchasePrice', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['productId', 'purchasePrice', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(productId) &&
+                       isValidProductCost(incoming()) &&
+                       incoming().productId == existing().productId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['purchasePrice', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /repairs/{repairId} {
+      allow get: if isSignedIn() && isValidId(repairId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(repairId) &&
+                       isValidRepair(incoming()) &&
+                       incoming().keys().hasAll(['serviceName', 'category', 'description', 'price', 'estimatedTime', 'warranty', 'imageUrl', 'available', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['serviceName', 'category', 'description', 'price', 'estimatedTime', 'warranty', 'imageUrl', 'available', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(repairId) &&
+                       isValidRepair(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['serviceName', 'category', 'description', 'price', 'estimatedTime', 'warranty', 'imageUrl', 'available', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(repairId);
+    }
+
+    match /offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(offerId) &&
+                       isValidOffer(incoming()) &&
+                       incoming().keys().hasAll(['title', 'subtitle', 'badgeText', 'discountPercent', 'code', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'subtitle', 'badgeText', 'discountPercent', 'code', 'active', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(offerId) &&
+                       isValidOffer(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'badgeText', 'discountPercent', 'code', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(offerId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'Pending' &&
+                       incoming().stockDeducted == false &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerPhone', 'customerAddress', 'notes', 'items', 'totalAmount', 'status', 'stockDeducted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerPhone', 'customerAddress', 'notes', 'items', 'totalAmount', 'status', 'stockDeducted', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stockDeducted', 'notes', 'updatedAt'])) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status == 'Pending' &&
+                           incoming().status == 'Cancelled' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(enquiryId) &&
+                       isValidEnquiry(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'New' &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerPhone', 'enquiryType', 'subject', 'message', 'productId', 'productName', 'quantity', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerPhone', 'enquiryType', 'subject', 'message', 'productId', 'productName', 'quantity', 'status', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(enquiryId) &&
+                       isValidEnquiry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isAdmin() && isValidId(expenseId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(expenseId) &&
+                       isValidExpense(incoming()) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'category', 'amount', 'note', 'expenseDateMillis', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'category', 'amount', 'note', 'expenseDateMillis', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(expenseId) &&
+                       isValidExpense(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amount', 'note', 'expenseDateMillis', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(expenseId);
+    }
+  }
+}
